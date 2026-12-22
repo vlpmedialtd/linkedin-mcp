@@ -196,3 +196,22 @@ test("API errors are returned as tool errors with a permission hint", async () =
   assert.match(text(result), /403: Not enough permissions/);
   assert.match(text(result), /r_member_social/);
 });
+
+test("get_profile falls back to /v2/me when the app has no OpenID Connect product", async () => {
+  const paths: string[] = [];
+  const client = new LinkedInClient({
+    getAccessToken: async () => "t",
+    fetch: (async (url: any) => {
+      const path = new URL(String(url)).pathname;
+      paths.push(path);
+      if (path === "/v2/userinfo") {
+        return Response.json({ message: "Not enough permissions to access: userinfo.GET.NO_VERSION" }, { status: 403 });
+      }
+      return Response.json({ id: "HkDT9ajnDD", localizedFirstName: "James", localizedLastName: "Rao" });
+    }) as typeof fetch,
+  });
+  const info = await client.getUserInfo();
+  assert.deepEqual(paths, ["/v2/userinfo", "/v2/me"]);
+  assert.equal(info.sub, "HkDT9ajnDD");
+  assert.equal(info.name, "James Rao");
+});

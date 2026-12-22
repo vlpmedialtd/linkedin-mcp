@@ -93,10 +93,31 @@ export class LinkedInClient {
     return { status: res.status, headers: res.headers, data };
   }
 
-  /** OpenID Connect userinfo (scopes: openid profile email). */
+  /**
+   * OpenID Connect userinfo (scopes: openid profile email), falling back to the older
+   * /v2/me when the app has no "Sign In with LinkedIn using OpenID Connect" product.
+   *
+   * A Community Management app typically does not: LinkedIn wants that product in its own
+   * app, so userinfo answers 403 and the member URN - which every member-authored post
+   * needs - would be unreachable. r_basicprofile answers the same question.
+   */
   async getUserInfo(): Promise<UserInfo> {
-    const { data } = await this.request("GET", "/v2/userinfo", { versioned: false });
-    return data as UserInfo;
+    try {
+      const { data } = await this.request("GET", "/v2/userinfo", { versioned: false });
+      return data as UserInfo;
+    } catch (err) {
+      if (!(err instanceof LinkedInApiError) || err.status !== 403) throw err;
+      const { data } = await this.request("GET", "/v2/me", { versioned: false });
+      const me = data as Record<string, unknown>;
+      const given = typeof me.localizedFirstName === "string" ? me.localizedFirstName : undefined;
+      const family = typeof me.localizedLastName === "string" ? me.localizedLastName : undefined;
+      return {
+        sub: String(me.id),
+        name: [given, family].filter(Boolean).join(" ") || undefined,
+        given_name: given,
+        family_name: family,
+      };
+    }
   }
 
   private memberUrn?: string;
