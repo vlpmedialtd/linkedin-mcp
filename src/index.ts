@@ -20,6 +20,7 @@ Usage:
 
 Environment:
   LINKEDIN_ACCESS_TOKEN   Access token (alternative to \`auth\`)
+  LINKEDIN_REFRESH_TOKEN  Refresh token; mints access tokens unattended (no browser needed)
   LINKEDIN_CLIENT_ID      App client id (for \`auth\`, otherwise prompted)
   LINKEDIN_CLIENT_SECRET  App client secret (for \`auth\`, otherwise prompted)
   LINKEDIN_REDIRECT_URI   Default http://localhost:8787/callback
